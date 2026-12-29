@@ -191,42 +191,8 @@ udpServer.on('listening', () => {
 
 udpServer.bind(UDP_PORT);
 
-// API endpoint to get last n lines
-app.get('/api/logs/:lines', async (req, res) => {
-  const numLines = parseInt(req.params.lines) || 10;
-  const fountainFilter = req.query.fountain;
-
-  if (numLines < 1 || numLines > 10000) {
-    return res.status(400).json({ error: 'lines must be between 1 and 10000' });
-  }
-
-  try {
-    let query = 'SELECT id, timestamp, fountain, message FROM logs';
-    let params = [];
-
-    // Add fountain filter if provided
-    if (fountainFilter !== undefined && fountainFilter !== '') {
-      const filterValue = parseInt(fountainFilter, 10);
-      if (!isNaN(filterValue)) {
-        query += ' WHERE fountain = ?';
-        params.push(filterValue);
-      }
-    }
-
-    query += ' ORDER BY timestamp DESC, id DESC LIMIT ?';
-    params.push(numLines);
-
-    const [rows] = await pool.execute(query, params);
-
-    const entries = rows.reverse();
-    res.json({ entries: entries, count: entries.length });
-  } catch (err) {
-    console.error('Database query error:', err);
-    res.status(500).json({ error: 'Failed to query database' });
-  }
-});
-
 // API endpoint to get logs from a specific timestamp
+// Must be registered before /api/logs/:lines, which would otherwise match "from"
 app.get('/api/logs/from', async (req, res) => {
   const timestampParam = req.query.timestamp;
   const fountainFilter = req.query.fountain;
@@ -263,6 +229,41 @@ app.get('/api/logs/from', async (req, res) => {
       requestedTimestamp: timestampParam,
       firstLogTimestamp: rows.length > 0 ? rows[0].timestamp : null
     });
+  } catch (err) {
+    console.error('Database query error:', err);
+    res.status(500).json({ error: 'Failed to query database' });
+  }
+});
+
+// API endpoint to get last n lines
+app.get('/api/logs/:lines', async (req, res) => {
+  const numLines = parseInt(req.params.lines) || 10;
+  const fountainFilter = req.query.fountain;
+
+  if (numLines < 1 || numLines > 10000) {
+    return res.status(400).json({ error: 'lines must be between 1 and 10000' });
+  }
+
+  try {
+    let query = 'SELECT id, timestamp, fountain, message FROM logs';
+    let params = [];
+
+    // Add fountain filter if provided
+    if (fountainFilter !== undefined && fountainFilter !== '') {
+      const filterValue = parseInt(fountainFilter, 10);
+      if (!isNaN(filterValue)) {
+        query += ' WHERE fountain = ?';
+        params.push(filterValue);
+      }
+    }
+
+    query += ' ORDER BY timestamp DESC, id DESC LIMIT ?';
+    params.push(numLines);
+
+    const [rows] = await pool.execute(query, params);
+
+    const entries = rows.reverse();
+    res.json({ entries: entries, count: entries.length });
   } catch (err) {
     console.error('Database query error:', err);
     res.status(500).json({ error: 'Failed to query database' });

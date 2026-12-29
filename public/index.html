@@ -307,7 +307,8 @@
           logContainer.innerHTML = `<div class="empty-state">No logs found after ${dateTimeValue}</div>`;
         } else {
           logContainer.innerHTML = data.entries.map(entry => formatLogEntry(entry)).join('');
-          scrollToBottom();
+          // Start at the requested time (entries are oldest first)
+          logContainer.scrollTop = 0;
         }
 
         // Enter frozen mode
@@ -335,6 +336,7 @@
     // Return to live mode
     function returnToLive() {
       isLiveMode = true;
+      autoScroll = true;
 
       // Update UI
       document.getElementById('returnToLiveBtn').style.display = 'none';

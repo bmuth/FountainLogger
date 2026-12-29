@@ -22,7 +22,7 @@ This is a real-time log viewer ("Bee Fountain Log") that:
 **Frontend (`public/index.html`)**
 - Single page with embedded CSS and JavaScript, no build step
 - Live mode: appends `newLogEntry` events, auto-scrolls when at the bottom, trims the DOM to the line limit
-- Historical mode: loads entries from a chosen time and ignores live events until "Return to Live View"
+- Historical mode: loads entries from a chosen time, opens at the oldest one, and ignores live events until "Return to Live View"
 - The fountain filter applies only to fetched logs; live entries are not filtered
 
 **Data Flow**
@@ -35,7 +35,7 @@ This is a real-time log viewer ("Bee Fountain Log") that:
 ## REST API
 
 - `GET /api/logs/:lines?fountain=N`: last `lines` entries (1-10000), oldest first. Returns `{ entries, count }`.
-- `GET /api/logs/from?timestamp=ISO&fountain=N`: entries at or after `timestamp`. Returns `{ entries, count, requestedTimestamp, firstLogTimestamp }`.
+- `GET /api/logs/from?timestamp=ISO&fountain=N`: entries at or after `timestamp`. Returns `{ entries, count, requestedTimestamp, firstLogTimestamp }`. Must stay registered before `/api/logs/:lines`, which would otherwise match `from`.
 
 ## Database
 
@@ -49,7 +49,6 @@ Table `logs` (defined in both `server.js` and `setup-database.sql`; keep them in
 
 ## Known Issues
 
-- `/api/logs/:lines` is registered before `/api/logs/from`, so it catches `/from` requests and returns the last 10 entries. The historical view therefore ignores the chosen time.
 - `parseUdpMessage()` accepts fountain numbers from -32768 to 32767, but the column holds only 0-255.
 - `test-api.js` and `test-timestamp-filter.js` use the old port 3000 and the old field name `integer_value`.
 
